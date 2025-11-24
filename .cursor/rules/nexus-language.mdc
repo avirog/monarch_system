@@ -62,7 +62,6 @@ rules:
 ```nexus
 scenario: ScenarioName
 Free-form description of the scenario.
-Can use Given/When/Then/And format, or when-case, or any narrative style.
 ```
 
 ## Key Syntax Elements
