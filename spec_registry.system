@@ -1,0 +1,74 @@
+system: monarch_system.spec_registry
+
+imports:
+  - monarch_system.spec_registry as product
+
+components:
+  - name: RegistryCore
+    type: Library
+    implements:
+      - $product.SpecRegistry
+    owner:
+      team: MonarchCore
+      tech_lead: $avi
+    repository: src/spec_registry
+    stack:
+      language: Python
+      framework: None
+      version: ">= 3.8"
+
+interfaces:
+  - name: RegistryAPI
+    type: Python Interface
+    provider: $RegistryCore
+    endpoints:
+      - path: load_workspace(root_path)
+        method: CALL
+        supports: $product.BuildRegistry
+      - path: find_concept_usages(concept_name)
+        method: CALL
+        supports: $product.FindConceptUsage
+      - path: list_features()
+        method: CALL
+        supports: $product.ListFeatures
+    payload:
+      request: str (Path or Name)
+      response: List[Object] or Graph
+
+data_stores:
+  - name: InMemGraph
+    type: Dictionary/Graph
+    component: $RegistryCore
+    entities:
+      - table: Nodes
+        represents: $product.Registry
+        partition_key: id
+        retention_policy: Runtime Only
+      - table: Edges
+        represents: $product.DependencyGraph
+        partition_key: source_id
+        retention_policy: Runtime Only
+
+infrastructure:
+  - component: $RegistryCore
+    environments:
+      default:
+        resources:
+          cpu: "1 core"
+          memory: "512MB"
+        scaling:
+          min_replicas: 1
+          max_replicas: 1
+          metric: N/A
+
+standards:
+  testing:
+    unit_coverage_threshold: 90%
+    integration_tests_required: true
+    e2e_scenarios:
+      - $product.BuildRegistry
+  security:
+    auth_mechanism: None (Library)
+    pii_handling: None
+    compliance: []
+

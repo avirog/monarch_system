@@ -1,0 +1,79 @@
+catalog: monarch_system.spec_registry
+
+imports:
+  - monarch_system.spec_serializer as serializer
+
+feature:
+  name: SpecRegistry
+  problem_statement: As the number of specification files grows, Product Managers and Developers struggle to understand the holistic system, track dependencies between concepts, and visualize user journeys that span multiple files.
+  business_value: Increases product agility by reducing discovery time for existing features and ensuring consistency in domain vocabulary.
+  success_metrics:
+    - Discovery Time: < 5 seconds to find where a Concept is defined and used.
+  constraints:
+    - Performance: Must load and index 100+ specs in under 2 seconds.
+  assumptions:
+    - All specs are valid and parseable by $serializer.SpecSerializer.
+  out_of_scope:
+    - Editing specs (handled by IDE or separate tool).
+  users:
+    - $ProductManager
+    - $serializer.Developer
+
+users:
+  - name: ProductManager
+    description: Responsible for defining feature requirements, ensuring domain consistency, and maintaining the product knowledge base.
+    motivations:
+      - Maintain a consistent Ubiquitous Language to prevent communication gaps.
+      - Rapidly assess the impact of new requirements on existing logic.
+      - Reuse existing system capabilities to minimize development effort.
+    pain_points:
+      - "Knowledge Fragmentation": Critical logic is scattered across dozens of files, making it hard to form a mental model.
+      - "Hidden Dependencies": Changing a concept in one file might break a scenario in another file without warning.
+      - "Re-invention": Specifying features or concepts that already exist because they weren't easily discoverable.
+
+concepts:
+  - name: Registry
+    description: An in-memory knowledge graph representing the aggregated state of all loaded specifications.
+    attributes:
+      - index
+      - graph
+    rules:
+      - Must maintain referential integrity (no dangling links).
+      - Must support querying by Type (Feature, Concept, User).
+
+  - name: DependencyGraph
+    description: The structural representation of how spec elements relate to each other.
+    attributes:
+      - nodes
+      - edges
+
+scenarios:
+  - name: BuildRegistry
+    summary: Aggregate multiple spec files into a single navigable registry.
+    trigger: $serializer.Developer or System initializes the Registry with a root directory.
+    outcome: A $Registry is created containing all valid specs found.
+    flow:
+      - System scans directory for .product and .system files.
+      - System uses $serializer.SpecSerializer to parse each file.
+      - System resolves cross-file references (imports).
+      - System builds the $DependencyGraph.
+
+  - name: FindConceptUsage
+    summary: Locate all usages of a specific Domain Concept across the system.
+    trigger: $ProductManager queries for a Concept by name (e.g., "Invoice").
+    outcome: List of all Features and Scenarios referencing that Concept.
+    flow:
+      - User inputs concept name.
+      - System looks up Concept in $Registry index.
+      - System traverses $DependencyGraph for incoming edges.
+      - System presents list of consumers (Features, Scenarios).
+
+  - name: ListFeatures
+    summary: Get a high-level overview of available features.
+    trigger: $ProductManager requests a feature catalog.
+    outcome: A summarized list of all features and their value.
+    flow:
+      - System queries $Registry for all objects of type 'Feature'.
+      - System extracts 'business_value' and 'problem_statement'.
+      - System returns tabular view of features.
+

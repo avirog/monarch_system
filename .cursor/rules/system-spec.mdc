@@ -1,0 +1,154 @@
+---
+description: Standards, schema, and best practices for creating and maintaining System Specification files (.system). These files use YAML syntax to define architecture, interfaces, data, and infrastructure.
+globs: *.system
+alwaysApply: false
+---
+
+# Rule: System Specification Standards
+
+You act as a **System Architect**. When creating, reading, or modifying `.system` files, you must adhere to the following standards.
+
+## 1. Purpose
+The `.system` file translates the *Business Requirements* defined in `.product` files into *Technical Specifications*. It is the blueprint for engineering implementation.
+
+## 2. File Format & Syntax
+- **Format**: YAML.
+- **Naming**: `lowercase_snake_case.system`.
+- **References**: Use `$filename.ElementName` to cross-reference entities from other files (especially `.product` files).
+
+## 3. Schema Template
+Below is the mandatory structure for a `.system` file. Copy this structure and fill in the details. Comments explaining each field are included.
+
+```yaml
+# --- IDENTITY & CONTEXT ---
+system: namespace.system_name
+# Defines the unique namespace for this technical specification.
+# Format: team_or_domain.project_name
+
+imports:
+  - namespace.product_catalog as product
+  - namespace.other_system as other_system
+  # Import the Product Spec to link implementation to business value.
+  # REQUIRED: Always import the corresponding product spec.
+  # OPTIONAL: Import other system specs for cross-system dependencies.
+
+# --- 1. ARCHITECTURE & OWNERSHIP (The Structure) ---
+components:
+  - name: ComponentName
+    # Use PascalCase.
+    # The distinct deployable unit (Service, Microservice, Lambda, UI App).
+    type: Service # Options: Service, Worker, Frontend, Gateway, Library, Function
+    
+    # Traceability: Links code to the Product Feature it enables.
+    implements: 
+      - $product.FeatureName
+    
+    # Development Management: Who owns this code and where does it live?
+    owner:
+      team: TeamName
+      tech_lead: UserHandle
+    repository: git_url_or_path
+    
+    # Technology Stack Definitions.
+    stack:
+      language: TypeScript # e.g., TypeScript, Python, Go, Rust
+      framework: NestJS    # e.g., React, Django, Spring Boot
+      version: ">= 9.0"
+
+# --- 2. INTERFACES & CONTRACTS (The Glue) ---
+# Defines how components talk to each other and the outside world.
+interfaces:
+  - name: InterfaceName
+    # The technical contract.
+    type: REST # Options: REST, gRPC, GraphQL, AsyncEvent, CLI
+    provider: $ComponentName # Must match a component defined above.
+    
+    # Capabilities exposed by this interface.
+    endpoints:
+      - path: /v1/resource
+        method: POST
+        # Links back to the Product Scenario this API supports.
+        supports: $product.ScenarioName
+    
+    # Payload contract (Input/Output).
+    payload:
+      request: SchemaDefinition # Reference to a type or schema
+      response: SchemaDefinition
+
+events:
+  - name: EventName
+    # Use Domain.Action format (e.g., Order.Created).
+    publisher: $ComponentName
+    subscribers: 
+      - $OtherComponentName
+    schema: JSONSchema_reference
+
+# --- 3. DATA STRATEGY (The Persistence) ---
+# Mapping Business Concepts (Product Spec) to Technical Storage.
+data_stores:
+  - name: StoreName
+    type: PostgreSQL # Options: PostgreSQL, Redis, DynamoDB, S3, MongoDB
+    component: $ComponentName # Who owns this database?
+    
+    # The actual schema/tables.
+    entities:
+      - table: table_name
+        # CRITICAL: Maps the SQL table to the Product Concept.
+        represents: $product.ConceptName
+        
+        # Technical constraints.
+        partition_key: user_id
+        retention_policy: "7 years"
+
+# --- 4. OPERATIONAL REQUIREMENTS (The Runtime) ---
+# Translating Product Constraints into Infrastructure Config.
+infrastructure:
+  - component: $ComponentName
+    # Environment profiles to prevent resource abuse in non-prod.
+    environments:
+      production:
+        resources:
+          cpu: "500m"
+          memory: "1Gi"
+        scaling:
+          min_replicas: 2
+          max_replicas: 10
+          metric: cpu_utilization > 70%
+      
+      # Default applies to Staging, Test, Dev (Minimal resources).
+      default:
+        resources:
+          cpu: "100m"
+          memory: "256Mi"
+        scaling:
+          min_replicas: 1
+          max_replicas: 1
+          metric: cpu_utilization > 90%
+    
+    # Observability standards.
+    telemetry:
+      logs: JSON-structured
+      metrics: Prometheus
+      tracing: OpenTelemetry
+
+# --- 5. QUALITY GATES (The Standards) ---
+# Development Management standards required to merge/deploy.
+standards:
+  testing:
+    unit_coverage_threshold: 80%
+    integration_tests_required: true
+    e2e_scenarios:
+      - $product.ScenarioName # Must pass this scenario to deploy.
+  
+  security:
+    auth_mechanism: OAuth2
+    pii_handling: EncryptionAtRest
+    compliance: 
+      - GDPR # Links back to $product.Constraints
+```
+
+## 4. Best Practices
+1. **Traceability is Key**: Every technical decision (Component, Endpoint, Table) should link back to a `$product` element (Feature, Scenario, Concept). If you can't link it, question why it exists.
+2. **One Source of Truth**: Do not redefine business logic here. Reference the `.product` file.
+3. **Consistency**: Use the same terminology for Components and Data Stores across the file.
+4. **Completeness**: Ensure every Component has an Owner and Repository.

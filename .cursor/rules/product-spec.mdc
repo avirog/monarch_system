@@ -1,0 +1,101 @@
+---
+description: Standards and template for Product Specification files (.product). These files use YAML syntax. Defines the structure for Strategy, Audience, Domain Vocabulary, and Experience.
+globs: *.product
+alwaysApply: false
+---
+
+# --- IDENTITY & MODULARITY ---
+catalog: namespace.name
+# Defines the unique namespace for this product specification.
+# Used by other files to import and reference these definitions.
+
+imports:
+  - namespace.other_catalog
+  - namespace.another_catalog as alias_name
+# List of external catalogs to import.
+# Supports aliasing with 'as alias_name'.
+# Allows usage of $namespace.User or $alias.Concept in this file.
+
+# --- 1. STRATEGY (The Context) ---
+feature:
+  name: FeatureName
+  # Use PascalCase (no spaces).
+  # The specific user/market friction or opportunity being addressed.
+  problem_statement: Clear definition of the problem.
+  
+  # The strategic reason for investment (e.g., ROI, Retention, Strategic Fit).
+  business_value: Why this matters to the business.
+  
+  # Quantitative targets to measure success.
+  success_metrics:
+    - Metric Name: Target Value (e.g., "Conversion > 5%")
+  
+  # Non-Functional Requirements and boundaries.
+  constraints:
+    - Type: Requirement (e.g., "Performance: < 200ms", "Legal: GDPR compliant")
+  
+  # Dependencies or conditions assumed to be true.
+  assumptions:
+    - Condition that must be met (e.g., "User has GPS enabled")
+  
+  # Explicitly what is NOT included in this iteration.
+  out_of_scope:
+    - Feature or capability deferred to future phases.
+  
+  # List of User Types involved in this feature.
+  users:
+    - $UserType (Reference to local or imported user)
+
+# --- 2. AUDIENCE (The Who) ---
+users:
+  - name: UserType
+    # Use PascalCase (no spaces).
+    # Contextual definition of who this user is.
+    description: Text description.
+    
+    # Internal drivers and goals.
+    motivations:
+      - What drives them?
+    
+    # Current frictions or problems they face.
+    pain_points:
+      - What hurts them now?
+
+# --- 3. DOMAIN VOCABULARY (The What) ---
+concepts:
+  - name: ConceptName
+    # Use PascalCase (no spaces).
+    # Definition of the business object or entity.
+    description: What is this thing in the real world?
+    
+    # Key information/data needed for this concept.
+    attributes:
+      - Attribute Name (e.g., "Expiry Date", "Status")
+    
+    # Business invariants and logic rules.
+    rules:
+      - Logic constraint (e.g., "Cannot be created if expired")
+
+# --- 4. EXPERIENCE (The How) ---
+scenarios:
+  - name: ScenarioName
+    # Use PascalCase (no spaces).
+    # One-line abstract of the interaction.
+    summary: Brief summary.
+    
+    # Entry point (User action or System event).
+    trigger: What starts this interaction?
+    
+    # Value realized at the end of the flow.
+    outcome: What is the final result?
+    
+    # The Narrative Flow of the interaction.
+    # Use $ to reference Users, Features, Concepts, and other Scenarios.
+    # Examples: $UserType, $ConceptName, $namespace.ExternalConcept
+    flow:
+      - Step 1 description.
+      - System response or logic check.
+    
+    # Analytics requirements to track success metrics.
+    telemetry:
+      - Specific data event to track (e.g., "Track 'Complete' with CartValue")
